@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>멍보기 — 블루투스 반려견 만보기</title>
+<style>
+  :root{
+    --bg:#FFFFFF; --point:#79D8B0; --point-dark:#2FA97A; --mint:#E9F8F1;
+    --text:#252B29; --sub:#929B96; --line:#EDF2EF; --card:#F7FAF8;
+    --radius-card:22px; --radius-btn:16px; --pad:20px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%;background:#EDF4F0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--text)}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .stage{min-height:100dvh;display:grid;place-items:center;padding:20px 0 0}
+  .phone{position:relative;width:min(430px,100vw);height:min(932px,100dvh);background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
+  @media(min-width:480px){.phone{height:min(900px,94dvh);border-radius:36px;box-shadow:0 24px 70px rgba(37,43,41,.18);border:1px solid #DFEAE4}.stage{padding:24px 16px}}
+  /* header */
+  header{padding:16px var(--pad) 10px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;z-index:5}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:20px;letter-spacing:-.04em}
+  .logo-mark{width:36px;height:36px;border-radius:12px;background:var(--point);display:grid;place-items:center;color:#fff;flex:none}
+  .logo small{display:block;font-size:10px;font-weight:600;color:var(--sub);letter-spacing:.02em;margin-top:1px}
+  .ble-pill{display:flex;align-items:center;gap:6px;border:0;background:var(--mint);color:#1E7A55;font-size:12px;font-weight:700;border-radius:999px;padding:7px 10px}
+  .ble-pill i{width:7px;height:7px;border-radius:50%;background:var(--point-dark);display:block}
+  .ble-pill.off{background:#F1F1F1;color:var(--sub)} .ble-pill.off i{background:#C4C9C6}
+  /* screens */
+  main{flex:1;overflow-y:auto;padding:6px var(--pad) 104px;scrollbar-width:none}
+  main::-webkit-scrollbar{display:none}
+  .screen{display:none;animation:fade .18s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  h1{font-size:22px;letter-spacing:-.05em;margin:12px 0 4px}
+  .desc{color:var(--sub);font-size:13px;line-height:1.5;margin:0 0 16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius-card);padding:18px;margin-bottom:12px}
+  .mint{background:var(--mint);border-color:transparent}
+  .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .card-head b{font-size:15px;letter-spacing:-.03em}
+  .card-head span{font-size:12px;color:var(--sub)}
+  /* dog profile / home */
+  .dog-row{display:flex;align-items:center;gap:12px}
+  .avatar{width:56px;height:56px;border-radius:20px;background:#fff;display:grid;place-items:center;font-size:24px;flex:none;border:1px solid #DFF3E9}
+  .dog-row h2{margin:0;font-size:18px;letter-spacing:-.04em}
+  .dog-row p{margin:3px 0 0;color:var(--sub);font-size:12px}
+  .dog-switch{margin-left:auto;display:flex;gap:6px}
+  .dog-switch button{border:1px solid #DCEBE2;background:#fff;border-radius:999px;padding:7px 10px;font-size:12px;font-weight:700;color:var(--sub)}
+  .dog-switch button.on{background:var(--text);color:#fff;border-color:var(--text)}
+  .ring-wrap{display:flex;align-items:center;gap:20px;padding:6px 2px 2px}
+  .ring{position:relative;width:148px;height:148px;flex:none}
+  .ring svg{transform:rotate(-90deg)}
+  .ring-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+  .ring-center strong{font-size:27px;letter-spacing:-.05em;line-height:1}
+  .ring-center span{font-size:11px;color:var(--sub);margin-top:5px}
+  .goal-lines{flex:1;min-width:0}
+  .goal-lines .row{display:flex;justify-content:space-between;font-size:13px;padding:9px 0;border-bottom:1px solid rgba(37,43,41,.06)}
+  .goal-lines .row:last-child{border:0}
+  .goal-lines .row span{color:var(--sub)} .goal-lines .row b{font-weight:750}
+  .progress{height:8px;border-radius:99px;background:#fff;overflow:hidden;margin-top:10px}
+  .progress i{display:block;height:100%;background:var(--point);border-radius:99px;transition:width .5s ease}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .stat-card{border:1px solid var(--line);border-radius:var(--radius-card);padding:16px;background:#fff}
+  .stat-card label{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
+  .stat-card strong{display:block;font-size:20px;letter-spacing:-.05em;margin-top:8px}
+  .stat-card p{margin:4px 0 0;font-size:12px;color:var(--sub)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--point);display:inline-block}
+  .device-card{display:flex;align-items:center;gap:12px}
+  .device-icon{width:48px;height:48px;border-radius:16px;background:var(--mint);display:grid;place-items:center;flex:none}
+  .device-card b{font-size:15px} .device-card p{margin:3px 0 0;font-size:12px;color:var(--sub)}
+  .btn{border:0;border-radius:var(--radius-btn);background:var(--point);color:#103B2B;font-weight:800;padding:13px 16px;font-size:14px;width:100%}
+  .btn:active{transform:scale(.99)} .btn.secondary{background:var(--mint);color:#1E7A55}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mini-bars{display:flex;align-items:flex-end;gap:6px;height:64px;padding-top:8px}
+  .mini-bars i{flex:1;background:var(--point);border-radius:6px 6px 3px 3px;min-height:5px;opacity:.9}
+  .mini-bars i:nth-child(even){opacity:.45}
+  .hours-label{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-top:6px}
+  .note{display:flex;gap:9px;background:var(--card);border-radius:18px;padding:13px 14px;font-size:12px;line-height:1.55;color:#68736D}
+  /* activity */
+  .date-strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 14px;scrollbar-width:none}
+  .date-strip::-webkit-scrollbar{display:none}
+  .date-chip{flex:none;width:52px;border:1px solid var(--line);background:#fff;border-radius:16px;padding:9px 0;text-align:center}
+  .date-chip span{display:block;font-size:11px;color:var(--sub)} .date-chip b{display:block;margin-top:4px;font-size:15px}
+  .date-chip.on{background:var(--text);color:#fff;border-color:var(--text)} .date-chip.on span{color:#B9C4BE}
+  .chart{position:relative;height:190px;display:flex;align-items:flex-end;gap:5px;padding:18px 2px 0;border-bottom:1px solid var(--line)}
+  .chart i{flex:1;border-radius:6px 6px 0 0;background:#DDEFE6;min-height:4px;position:relative}
+  .chart i.sel{background:var(--point)}
+  .chart i.today::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--point);opacity:.55}
+  .chart-labels{display:flex;gap:5px;font-size:10px;color:var(--sub);padding-top:8px}
+  .chart-labels span{flex:1;text-align:center}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--sub);margin-top:12px}
+  .legend i{width:9px;height:9px;border-radius:3px;background:var(--point);display:inline-block;margin-right:6px}
+  .detail-num{font-size:26px;letter-spacing:-.05em;font-weight:800}
+  /* stats */
+  .segmented{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-radius:16px;padding:4px;margin-bottom:12px}
+  .segmented button{border:0;background:transparent;border-radius:12px;padding:10px;font-weight:700;color:var(--sub);font-size:13px}
+  .segmented button.on{background:#fff;color:var(--text);box-shadow:0 2px 8px rgba(37,43,41,.08)}
+  .stat-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+  .stat-3 .stat-card{padding:13px 12px;border-radius:18px}
+  .stat-3 strong{font-size:16px}
+  .line-chart{width:100%;height:150px}
+  /* dogs */
+  .dog-list-card{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:var(--radius-card);padding:16px;margin-bottom:10px}
+  .dog-list-card.sel{border-color:var(--point);background:var(--mint)}
+  .dog-list-card h3{margin:0;font-size:16px} .dog-list-card p{margin:3px 0 0;color:var(--sub);font-size:12px}
+  .dog-list-card .steps{margin-left:auto;text-align:right} .dog-list-card .steps b{font-size:16px} .dog-list-card .steps span{display:block;font-size:11px;color:var(--sub);margin-top:3px}
+  input[type=range]{width:100%;accent-color:var(--point-dark)}
+  .goal-val{font-size:22px;font-weight:800;letter-spacing:-.04em}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;color:var(--sub);margin-bottom:7px;font-weight:700}
+  .field input{width:100%;border:1px solid var(--line);border-radius:14px;padding:13px 14px;background:#fff;outline:none}
+  .field input:focus{border-color:var(--point)}
+  /* settings */
+  .setting-row{display:flex;align-items:center;gap:12px;padding:15px 2px;border-bottom:1px solid var(--line)}
+  .setting-row:last-child{border:0}
+  .setting-row b{font-size:14px} .setting-row p{margin:3px 0 0;font-size:12px;color:var(--sub)}
+  .switch{margin-left:auto;width:48px;height:28px;border-radius:99px;border:0;background:#DFE5E1;position:relative;flex:none;transition:.2s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+  .switch.on{background:var(--point)} .switch.on::after{left:23px}
+  .battery-bar{height:8px;background:#EDF2EF;border-radius:99px;overflow:hidden;margin-top:10px}
+  .battery-bar i{display:block;height:100%;background:var(--point);border-radius:99px}
+  /* bottom nav */
+  nav{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px 10px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);z-index:10}
+  nav button{border:0;background:transparent;color:var(--sub);font-size:10px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border-radius:14px}
+  nav button.on{color:#145C40}
+  nav button.on .nav-ico{background:var(--mint)}
+  .nav-ico{width:38px;height:26px;border-radius:999px;display:grid;place-items:center}
+  .toast{position:absolute;left:20px;right:20px;bottom:96px;background:var(--text);color:#fff;border-radius:16px;padding:13px 16px;font-size:13px;font-weight:650;opacity:0;transform:translateY(8px);pointer-events:none;transition:.25s;z-index:20;text-align:center}
+  .toast.show{opacity:1;transform:none}
+  dialog{border:0;border-radius:24px;padding:0;width:min(360px,calc(100vw - 40px))}
+  dialog::backdrop{background:rgba(37,43,41,.35)}
+  .dialog-body{padding:22px 20px}
+  .dialog-body h2{margin:0 0 6px;font-size:19px;letter-spacing:-.04em}
+  .dialog-body p{color:var(--sub);font-size:13px;line-height:1.5;margin:0 0 16px}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" role="application" aria-label="멍보기 모바일 앱">
+    <header>
+      <div class="logo">
+        <span class="logo-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 13.2c2.9 0 5.5 2.3 5.8 5 .2 1.7-1 2.8-2.7 2.8-1.1 0-1.9-.4-3.1-.4s-2 .4-3.1.4c-1.7 0-2.9-1.1-2.7-2.8.3-2.7 2.9-5 5.8-5ZM6.3 9.1c1.2.3 1.9 1.7 1.5 3.1-.3 1.4-1.5 2.3-2.7 2-1.2-.3-1.9-1.7-1.5-3.1.3-1.4 1.5-2.3 2.7-2Zm11.4 0c1.2-.3 2.4.6 2.7 2 .4 1.4-.3 2.8-1.5 3.1-1.2.3-2.4-.6-2.7-2-.4-1.4.3-2.8 1.5-3.1ZM9 5.2c1.2-.2 2.4.9 2.6 2.4.2 1.5-.6 2.8-1.8 3-1.2.2-2.4-.9-2.6-2.4C7 6.7 7.8 5.4 9 5.2Zm6 0c1.2.2 2 1.5 1.8 3-.2 1.5-1.4 2.6-2.6 2.4-1.2-.2-2-1.5-1.8-3 .2-1.5 1.4-2.6 2.6-2.4Z"/></svg></span>
+        <span>멍보기<small>BLUETOOTH PET PEDOMETER</small></span>
+      </div>
+      <button class="ble-pill" id="blePill" type="button"><i></i><span id="blePillText">BLE 연결됨</span></button>
+    </header>
+
+    <main id="main">
+      <!-- ① 홈 -->
+      <section class="screen active" data-screen="home">
+        <h1>오늘도 산책했나요?</h1>
+        <p class="desc">GPS 없이 블루투스로만 걸음 수와 활동량을 확인해요.</p>
+
+        <div class="card">
+          <div class="dog-row">
+            <div class="avatar" id="dogAvatar">🐾</div>
+            <div><h2 id="dogName">뭉치</h2><p id="dogMeta">말티즈 · 3.2kg</p></div>
+            <div class="dog-switch" id="dogSwitch"></div>
+          </div>
+        </div>
+
+        <div class="card mint">
+          <div class="card-head"><b>오늘의 걸음 수</b><span id="goalPct">85% 달성</span></div>
+          <div class="ring-wrap">
+            <div class="ring">
+              <svg width="148" height="148" viewBox="0 0 148 148">
+                <circle cx="74" cy="74" r="64" fill="none" stroke="#fff" stroke-width="13"/>
+                <circle id="ringArc" cx="74" cy="74" r="64" fill="none" stroke="#79D8B0" stroke-width="13" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="60"/>
+              </svg>
+              <div class="ring-center"><strong id="todaySteps">8,500</strong><span>steps</span></div>
+            </div>
+            <div class="goal-lines">
+              <div class="row"><span>일일 목표</span><b id="goalSteps">10,000보</b></div>
+              <div class="row"><span>남은 걸음</span><b id="remainSteps">1,500보</b></div>
+              <div class="row"><span>목표까지</span><b id="needText">조금만 더!</b></div>
+              <div class="progress"><i id="goalBar" style="width:85%"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card"><label><span class="dot"></span>오늘의 활동 시간</label><strong id="activeTime">1시간 42분</strong><p>운동 시간 기준</p></div>
+          <div class="stat-card"><label><span class="dot"></span>현재 상태</label><strong id="dogState">쉬는 중</strong><p id="stateDesc">움직임이 거의 없어요</p></div>
+          <div class="stat-card"><label>기기 연결</label><strong id="connState" style="font-size:16px;margin-top:12px">BLE 연결됨</strong><p>MEONGB0GI-A1</p></div>
+          <div class="stat-card"><label>배터리 잔량</label><strong id="batteryText">78%</strong><p>하드웨어 배터리</p><div class="battery-bar"><i id="batteryBar" style="width:78%"></i></div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><b>시간대별 활동</b><span>오늘</span></div>
+          <div class="mini-bars" id="miniBars"></div>
+          <div class="hours-label"><span>00시</span><span>06시</span><span>12시</span><span>18시</span><span>24시</span></div>
+        </div>
+
+        <div class="card device-card">
+          <span class="device-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2FA97A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5 17.5 17.5 12 23V1l5.5 5.5L6.5 17.5"/></svg></span>
+          <div style="flex:1;min-width:0"><b>멍보기 기기</b><p id="syncText">마지막 동기화 · 오전 09:12</p></div>
+          <span style="font-size:12px;color:var(--sub);font-weight:700" id="signalText">신호 좋음</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="syncBtn" type="button">지금 동기화</button>
+          <button class="btn secondary" id="walkBtn" type="button">산책 시작</button>
+        </div>
+      </section>
+
+      <!-- ② 활동 기록 -->
+      <section class="screen" data-screen="activity">
+        <h1>활동 기록</h1>
+        <p class="desc">날짜와 시간대별로 걸음 수와 활동량을 확인하세요.</p>
+        <div class="date-strip" id="dateStrip"></div>
+        <div class="card">
+          <div class="card-head"><b id="actTitle">12월 18일</b><span id="actTotal">8,500보</span></div>
+          <div class="chart" id="hourChart"></div>
+          <div class="chart-labels"><span>0시</span><span>3시</span><span>6시</span><span>9시</span><span>12시</span><span>15시</span><span>18시</span><span>21시</span><span>24시</span></div>
+          <div class="legend"><span><i></i>걸음 수</span><span style="opacity:.8">막대를 눌러 시간대 확인</span></div>
+        </div>
+        <div class="card mint" style="display:flex;align-items:center;gap:14px">
+          <div style="flex:1"><div style="font-size:12px;color:#5B7A6C;font-weight:700" id="selHourLabel">선택한 시간 · 09시</div><div class="detail-num" id="selHourSteps">1,240보</div><p style="margin:4px 0 0;font-size:12px;color:var(--sub)" id="selHourDesc">가장 활발했던 시간대예요</p></div>
+          <div style="text-align:right"><div style="font-size:12px;color:var(--sub)">활동 시간</div><b id="selHourTime" style="font-size:17px">22분</b></div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-card"><label>하루 총 활동 시간</label><strong id="actDayTime">1시간 42분</strong><p>어제보다 +12분</p></div>
+          <div class="stat-card"><label>가장 활발한 시간</label><strong id="actPeak">09시</strong><p id="actPeakDesc">평균 1,240보/시간</p></div>
+        </div>
+      </section>
+
+      <!-- ③ 통계 -->
+      <section class="screen" data-screen="stats">
+        <h1>활동 통계</h1>
+        <p class="desc">일간 · 주간 · 월간 걸음 수 변화를 한눈에 확인하세요.</p>
+        <div class="segmented" id="statTabs">
+          <button type="button" data-range="day">일간</button>
+          <button type="button" data-range="week" class="on">주간</button>
+          <button type="button" data-range="month">월간</button>
+        </div>
+        <div class="stat-3">
+          <div class="stat-card"><label>평균 걸음 수</label><strong id="statAvg">7,820</strong></div>
+          <div class="stat-card"><label>총 활동 시간</label><strong id="statTime">9.4시간</strong></div>
+          <div class="stat-card"><label>목표 달성률</label><strong id="statRate">64%</strong></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><b id="statChartTitle">최근 7일 걸음 수</b><span id="statChartSub">보 / 일</span></div>
+          <svg class="line-chart" id="lineChart" viewBox="0 0 320 150" preserveAspectRatio="none" aria-label="활동량 변화 그래프"></svg>
+          <div class="legend"><span><i></i><span id="statLegend">일간 걸음 수</span></span><span id="statDelta" style="margin-left:auto;color:#1E7A55;font-weight:700">지난주보다 +8%</span></div>
+        </div>
+        <div class="note"><span>💡</span><span id="statTip">이번 주 평균 걸음이 늘었어요. 평소 산책 시간을 유지하면 목표 달성에 가까워져요.</span></div>
+      </section>
+
+      <!-- ④ 반려견 -->
+      <section class="screen" data-screen="dogs">
+        <h1>반려견</h1>
+        <p class="desc">여러 마리의 프로필과 일일 목표를 관리하세요.</p>
+        <div id="dogList"></div>
+        <button class="btn secondary" id="addDogBtn" type="button" style="margin-bottom:12px">+ 반려견 추가</button>
+        <div class="card">
+          <div class="card-head"><b>일일 목표 설정</b><span id="targetDogLabel">뭉치</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:end;margin-bottom:8px"><span style="font-size:12px;color:var(--sub)">하루 목표 걸음 수</span><span class="goal-val" id="goalVal">10,000보</span></div>
+          <input type="range" id="goalRange" min="3000" max="20000" step="500" value="10000" aria-label="일일 목표 걸음 수">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--sub)"><span>3,000보</span><span>20,000보</span></div>
+          <button class="btn" id="saveGoalBtn" type="button" style="margin-top:14px">목표 저장</button>
+        </div>
+        <div class="note"><span>🐕</span><span>견종과 체중을 등록하면 기기 센서 보정에 도움이 됩니다. 프로필 사진은 기기 연결 후에도 그대로 유지됩니다.</span></div>
+      </section>
+
+      <!-- ⑤ 설정 -->
+      <section class="screen" data-screen="settings">
+        <h1>설정</h1>
+        <p class="desc">블루투스 기기 연결과 앱 환경을 설정하세요.</p>
+        <div class="card mint">
+          <div class="device-card" style="margin-bottom:14px">
+            <span class="device-icon" style="background:#fff"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2FA97A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5 17.5 17.5 12 23V1l5.5 5.5L6.5 17.5"/></svg></span>
+            <div><b>MEONGB0GI-A1</b><p id="setDevState">BLE 연결됨 · 신호 좋음</p></div>
+          </div>
+          <button class="btn" id="connectBtn" type="button">기기 연결 해제</button>
+          <div style="margin-top:14px"><div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:#5B7A6C;font-weight:700">기기 배터리</span><b id="setBattery">78%</b></div><div class="battery-bar" style="background:#fff"><i id="setBatteryBar" style="width:78%"></i></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><b>기기 및 동기화</b></div>
+          <div class="setting-row"><div><b>자동 재연결</b><p>블루투스 범위로 돌아오면 자동 연결</p></div><button class="switch on" type="button" data-toggle aria-label="자동 재연결"></button></div>
+          <div class="setting-row"><div><b>데이터 동기화</b><p id="setSync">마지막 동기화 · 오전 09:12</p></div><button class="btn secondary" id="syncBtn2" type="button" style="width:auto;margin-left:auto;padding:10px 14px">동기화</button></div>
+          <div class="setting-row"><div><b>펌웨어 확인</b><p>최신 버전입니다 · v1.2.0</p></div><span style="margin-left:auto;color:var(--sub);font-size:12px;font-weight:700">확인됨</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><b>알림</b></div>
+          <div class="setting-row"><div><b>목표 달성 알림</b><p>일일 목표를 채우면 알려드려요</p></div><button class="switch on" type="button" data-toggle aria-label="목표 달성 알림"></button></div>
+          <div class="setting-row"><div><b>기기 연결 해제 알림</b><p>하네스 기기 연결이 끊기면 알려드려요</p></div><button class="switch on" type="button" data-toggle aria-label="기기 연결 해제 알림"></button></div>
+          <div class="setting-row"><div><b>배터리 부족 알림</b><p>잔량 20% 이하일 때 알려드려요</p></div><button class="switch" type="button" data-toggle aria-label="배터리 부족 알림"></button></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><b>앱</b></div>
+          <div class="setting-row"><div><b>위치 권한</b><p>GPS를 사용하지 않아 위치 권한이 필요 없어요</p></div><span style="margin-left:auto;background:var(--mint);color:#1E7A55;font-size:11px;font-weight:800;border-radius:999px;padding:6px 9px">사용 안 함</span></div>
+          <div class="setting-row"><div><b>앱 버전</b><p>멍보기 1.0.0</p></div></div>
+        </div>
+        <div class="note"><span>📶</span><span>인터넷 없이도 기본 기능을 사용할 수 있습니다. 데이터는 블루투스 연결 시 앱에 동기화됩니다.</span></div>
+      </section>
+    </main>
+
+    <nav aria-label="하단 메뉴">
+      <button type="button" data-nav="home" class="on"><span class="nav-ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></span>홈</button>
+      <button type="button" data-nav="activity"><span class="nav-ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V5M4 15c2-6 4-6 6 0s4 6 6 0 3-4 4-2"/></svg></span>활동 기록</button>
+      <button type="button" data-nav="stats"><span class="nav-ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span>통계</button>
+      <button type="button" data-nav="dogs"><span class="nav-ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M12 13.2c2.9 0 5.5 2.3 5.8 5 .2 1.7-1 2.8-2.7 2.8-1.1 0-1.9-.4-3.1-.4s-2 .4-3.1.4c-1.7 0-2.9-1.1-2.7-2.8.3-2.7 2.9-5 5.8-5Z"/><path d="M6.3 9.1c1.2.3 1.9 1.7 1.5 3.1-.3 1.4-1.5 2.3-2.7 2-1.2-.3-1.9-1.7-1.5-3.1.3-1.4 1.5-2.3 2.7-2Zm11.4 0c1.2-.3 2.4.6 2.7 2 .4 1.4-.3 2.8-1.5 3.1-1.2.3-2.4-.6-2.7-2-.4-1.4.3-2.8 1.5-3.1ZM9 5.2c1.2-.2 2.4.9 2.6 2.4.2 1.5-.6 2.8-1.8 3-1.2.2-2.4-.9-2.6-2.4C7 6.7 7.8 5.4 9 5.2Zm6 0c1.2.2 2 1.5 1.8 3-.2 1.5-1.4 2.6-2.6 2.4-1.2-.2-2-1.5-1.8-3 .2-1.5 1.4-2.6 2.6-2.4Z"/></svg></span>반려견</button>
+      <button type="button" data-nav="settings"><span class="nav-ico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.14-1.4l2.1-1.6-2-3.4-2.4 1a7 7 0 0 0-2.4-1.4L13.7 2.6h-3.4L9.8 5.2a7 7 0 0 0-2.4 1.4l-2.4-1-2 3.4 2.1 1.6A7 7 0 0 0 5 12c0 .5.05.9.14 1.4L3 15l2 3.4 2.4-1a7 7 0 0 0 2.4 1.4l.5 2.6h3.4l.5-2.6a7 7 0 0 0 2.4-1.4l2.4 1 2-3.4-2.1-1.6c.09-.5.14-.9.14-1.4Z"/></svg></span>설정</button>
+    </nav>
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+</div>
+
+<dialog id="addDogDialog">
+  <form method="dialog" class="dialog-body" id="addDogForm">
+    <h2>반려견 추가</h2>
+    <p>이름과 기본 정보를 입력하세요. 기기 연결은 나중에 설정에서 할 수 있어요.</p>
+    <div class="field"><label for="newName">이름</label><input id="newName" required placeholder="예: 초코"></div>
+    <div class="field"><label for="newBreed">견종 · 체중</label><input id="newBreed" placeholder="예: 포메라니안 · 2.8kg"></div>
+    <div class="btn-row">
+      <button class="btn secondary" value="cancel" formnovalidate type="submit">취소</button>
+      <button class="btn" id="addDogSubmit" type="button">추가하기</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const fmt = n => n.toLocaleString('ko-KR') + '보';
+const num = n => n.toLocaleString('ko-KR');
+const dogs = [
+  {name:'뭉치', meta:'말티즈 · 3.2kg', emoji:'🐶', steps:8500, goal:10000, activeSec:6120, hourly:[120,80,40,60,180,420,880,1240,980,760,540,620,480,390,520,860,1120,940,610,420,300,180,110,60]},
+  {name:'보리', meta:'골든 리트리버 · 28.0kg', emoji:'🐕', steps:13200, goal:15000, activeSec:8280, hourly:[180,140,90,120,260,560,980,1420,1180,920,760,840,690,580,720,1040,1280,1100,820,560,420,260,160,90]}
+];
+let cur = 0, connected = true, walking = false, battery = 78;
+let walkTimer = null, walkSessionSteps = 0, walkSessionSec = 0, batteryTick = 0;
+let selectedDateOffset = 0, selectedHour = (new Date().getHours());
+const DATE_FACTOR = {-6:.68,-5:.82,-4:.76,-3:.90,-2:.84,-1:.93,0:1};
+function fmtActive(sec){ if(sec<60) return sec+'초'; const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s=sec%60; return h>0?`${h}시간 ${m}분`:`${m}분 ${s}초`; }
+function effectiveHourly(d){ const f=DATE_FACTOR[selectedDateOffset]??1; return d.hourly.map(v=>Math.round(v*f)); }
+function renderBattery(){ $('batteryText').textContent=battery+'%'; $('batteryBar').style.width=battery+'%'; $('setBattery').textContent=battery+'%'; $('setBatteryBar').style.width=battery+'%'; }
+const hourly = dogs[0].hourly;
+const $ = id => document.getElementById(id);
+let toastTimer;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200); }
+
+/* navigation */
+document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.dataset.screen===b.dataset.nav));
+  $('main').scrollTop=0;
+}));
+
+/* dog render */
+function renderDogs(){
+  $('dogSwitch').innerHTML = dogs.map((d,i)=>`<button type="button" class="${i===cur?'on':''}" data-dog="${i}">${d.name}</button>`).join('');
+  $('dogSwitch').querySelectorAll('[data-dog]').forEach(b=>b.onclick=()=>{ if(walking) stopWalk(true); cur=+b.dataset.dog; renderAll(); toast(dogs[cur].name+'(이)가 선택됐어요');});
+  $('dogList').innerHTML = dogs.map((d,i)=>`
+    <button type="button" class="dog-list-card ${i===cur?'sel':''}" data-listdog="${i}">
+      <span class="avatar">${d.emoji}</span>
+      <span><h3>${d.name}</h3><p>${d.meta}</p></span>
+      <span class="steps"><b>${num(d.steps)}</b><span>오늘 걸음 수</span></span>
+    </button>`).join('');
+  $('dogList').querySelectorAll('[data-listdog]').forEach(b=>b.onclick=()=>{ if(walking) stopWalk(true); cur=+b.dataset.listdog; renderAll(); toast(dogs[cur].name+' 프로필이 홈에 표시됩니다');});
+}
+function renderHome(){
+  const d = dogs[cur];
+  const pct = Math.min(100, Math.round(d.steps/d.goal*100));
+  $('dogAvatar').textContent=d.emoji; $('dogName').textContent=d.name; $('dogMeta').textContent=d.meta;
+  $('todaySteps').textContent=num(d.steps); $('goalSteps').textContent=fmt(d.goal);
+  $('goalPct').textContent=pct+'% 달성'; $('remainSteps').textContent=fmt(Math.max(0,d.goal-d.steps));
+  $('needText').textContent = pct>=100 ? '목표 달성! 🎉' : (pct>=80?'조금만 더!':'천천히 걸어봐요');
+  $('goalBar').style.width=pct+'%';
+  $('ringArc').style.strokeDashoffset = String(402 - 402*pct/100);
+  $('activeTime').textContent=fmtActive(d.activeSec);
+  $('actTotal').textContent=fmt(d.steps);
+  $('miniBars').innerHTML = d.hourly.filter((_,i)=>i%2===0).map(v=>`<i style="height:${Math.max(8,v/14)}px"></i>`).join('');
+  $('targetDogLabel').textContent=d.name; $('goalRange').value=d.goal; $('goalVal').textContent=fmt(d.goal);
+}
+function renderHourly(){
+  const d=dogs[cur], eff=effectiveHourly(d), max=Math.max(...eff,1), peakH=eff.indexOf(Math.max(...eff));
+  const total=eff.reduce((a,b)=>a+b,0);
+  $('actTotal').textContent=fmt(total);
+  $('actDayTime').textContent=fmtActive(Math.round(total/83));
+  $('actPeak').textContent=String(peakH).padStart(2,'0')+'시';
+  $('actPeakDesc').textContent='평균 '+num(eff[peakH])+'보/시간';
+  $('hourChart').innerHTML=eff.map((v,i)=>`<i data-h="${i}" class="${i===selectedHour?'sel':''} ${selectedDateOffset===0&&i===new Date().getHours()?'today':''}" style="height:${Math.max(4,v/max*165)}px" title="${i}시 ${fmt(v)}"></i>`).join('');
+  $('hourChart').querySelectorAll('i').forEach(el=>el.onclick=()=>{ selectedHour=+el.dataset.h; renderHourly(); });
+  const v=eff[selectedHour]||0;
+  $('selHourLabel').textContent=`선택한 시간 · ${String(selectedHour).padStart(2,'0')}시`;
+  $('selHourSteps').textContent=fmt(v);
+  $('selHourTime').textContent=Math.max(0,Math.round(v/83))+'분';
+  $('selHourDesc').textContent = selectedHour===peakH && v>0 ? '가장 활발했던 시간대예요' : (v<200?'주로 쉬었던 시간대예요':'산책·활동이 있던 시간대예요');
+}
+/* dates */
+(function(){
+  const days=['일','월','화','수','목','금','토'];
+  let html='';
+  for(let i=-6;i<=0;i++){ const dt=new Date(2026,11,18+i); const label=(dt.getMonth()+1)+'월 '+dt.getDate()+'일';
+    html+=`<button type="button" class="date-chip ${i===0?'on':''}" data-label="${label}" data-offset="${i}"><span>${i===0?'오늘':days[dt.getDay()]}</span><b>${dt.getDate()}</b></button>`; }
+  $('dateStrip').innerHTML=html;
+  $('dateStrip').querySelectorAll('.date-chip').forEach(c=>c.onclick=()=>{
+    $('dateStrip').querySelectorAll('.date-chip').forEach(x=>x.classList.remove('on')); c.classList.add('on');
+    selectedDateOffset=+c.dataset.offset;
+    $('actTitle').textContent=c.dataset.label;
+    renderHourly();
+    if(selectedDateOffset!==0) toast(c.dataset.label+' 기록을 불러왔어요');
+  });
+})();
+
+/* stats */
+const statsData={
+  day:{avg:'8,500',time:'1.7시간',rate:'85%',title:'시간대별 걸음 수',sub:'보 / 시간',legend:'시간당 걸음 수',delta:'어제보다 +12%',tip:'오늘 9시대에 가장 활발했어요. 아침 산책 패턴이 잘 유지되고 있어요.',vals:dogs[0].hourly.filter((_,i)=>i%2===0)},
+  week:{avg:'7,820',time:'9.4시간',rate:'64%',title:'최근 7일 걸음 수',sub:'보 / 일',legend:'일간 걸음 수',delta:'지난주보다 +8%',tip:'이번 주 평균 걸음이 늘었어요. 평소 산책 시간을 유지하면 목표 달성에 가까워져요.',vals:[7200,8100,6900,8400,7600,9200,8500]},
+  month:{avg:'7,410',time:'38.6시간',rate:'61%',title:'최근 30일 걸음 수',sub:'보 / 일',legend:'일간 걸음 수',delta:'지난달보다 +4%',tip:'한 달 평균이 꾸준히 오르고 있어요. 주말 산책이 전체 평균을 끌어올리고 있어요.',vals:[6800,7200,7100,7600,7300,7900,8200,7800,7500,8100,8400,8000,7700,8300,8600]}
+};
+function renderStats(key){
+  const s=statsData[key], svg=$('lineChart'), W=320,H=150,max=Math.max(...s.vals)*1.15;
+  const pts=s.vals.map((v,i)=>[10+i*(300/(s.vals.length-1)), H-18-(v/max)*(H-45)]);
+  const line=pts.map(p=>p.join(',')).join(' ');
+  svg.innerHTML=`<path d="M${pts.map(p=>p.join(' ')).join(' L')} L${pts[pts.length-1][0]},${H-8} L${pts[0][0]},${H-8} Z" fill="#E9F8F1"/>`+
+    `<polyline points="${line}" fill="none" stroke="#79D8B0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`+
+    pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#fff" stroke="#2FA97A" stroke-width="2.5"/>`).join('')+
+    `<line x1="10" y1="${H-18}" x2="310" y2="${H-18}" stroke="#EDF2EF" stroke-width="1"/>`;
+  $('statAvg').textContent=s.avg; $('statTime').textContent=s.time; $('statRate').textContent=s.rate;
+  $('statChartTitle').textContent=s.title; $('statChartSub').textContent=s.sub; $('statLegend').textContent=s.legend;
+  $('statDelta').textContent=s.delta; $('statTip').textContent=s.tip;
+}
+$('statTabs').addEventListener('click',e=>{
+  const b=e.target.closest('[data-range]'); if(!b)return;
+  $('statTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  renderStats(b.dataset.range);
+});
+
+/* goal */
+$('goalRange').addEventListener('input',e=>{$('goalVal').textContent=fmt(+e.target.value);});
+$('saveGoalBtn').onclick=()=>{ dogs[cur].goal=+$('goalRange').value; renderHome(); toast('일일 목표가 '+fmt(dogs[cur].goal)+'으로 저장됐어요'); };
+
+/* add dog */
+const dlg=$('addDogDialog');
+$('addDogBtn').onclick=()=>{ $('addDogForm').reset(); dlg.showModal(); setTimeout(()=>$('newName').focus(),50); };
+$('addDogSubmit').onclick=()=>{
+  const name=$('newName').value.trim(); if(!name){ toast('반려견 이름을 입력해 주세요'); return; }
+  dogs.push({name, meta:$('newBreed').value.trim()||'반려견', emoji:'🐶', steps:0, goal:10000, activeSec:0, hourly:Array(24).fill(0)});
+  cur=dogs.length-1; dlg.close(); renderAll(); toast(name+'(이)가 추가됐어요');
+};
+
+/* BLE / sync / walk */
+function setConnected(v){
+  connected=v;
+  $('blePill').classList.toggle('off',!v); $('blePillText').textContent=v?'BLE 연결됨':'BLE 연결 끊김';
+  $('connState').textContent=v?'BLE 연결됨':'연결 끊김'; $('signalText').textContent=v?'신호 좋음':'신호 없음';
+  $('setDevState').textContent=v?'BLE 연결됨 · 신호 좋음':'BLE 연결 끊김 · 재연결 대기 중';
+  $('connectBtn').textContent=v?'기기 연결 해제':'기기 다시 연결';
+  $('walkBtn').textContent=walking?'산책 종료':(v?'산책 시작':'연결 후 시작');
+}
+function nowSync(){ const d=new Date(); let h=d.getHours(), ap=h<12?'오전':'오후'; h=h%12||12; return `오늘 ${ap} ${String(h).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+function doSync(){
+  if(!connected){ toast('블루투스 기기에 연결한 뒤 동기화해 주세요'); return; }
+  dogs[cur].steps+=120; dogs[cur].hourly[new Date().getHours()]+=120;
+  const t='마지막 동기화 · '+nowSync().split(' ')[1]+' '+nowSync().split(' ')[2];
+  $('syncText').textContent=t; $('setSync').textContent=nowSync();
+  renderAll(); toast('동기화 완료 · 걸음 수가 업데이트됐어요');
+}
+$('syncBtn').onclick=doSync; $('syncBtn2').onclick=doSync;
+$('connectBtn').onclick=()=>{ setConnected(!connected); toast(connected?'MEONGB0GI-A1에 연결됐어요':'기기 연결이 해제됐어요'); };
+$('blePill').onclick=()=>toast(connected?'블루투스 연결됨 · GPS 미사용':'연결이 끊겼어요. 설정에서 다시 연결하세요');
+function stopWalk(silent){
+  if(!walking) return;
+  clearInterval(walkTimer); walkTimer=null; walking=false;
+  const msg=`산책 종료 · ${fmt(walkSessionSteps)} · ${fmtActive(walkSessionSec)} 측정됐어요`;
+  $('dogState').textContent='쉬는 중'; $('stateDesc').textContent='방금 산책을 마쳤어요'; $('walkBtn').textContent='산책 시작';
+  walkSessionSteps=0; walkSessionSec=0; batteryTick=0;
+  renderAll();
+  if(!silent) toast(msg);
+}
+$('walkBtn').onclick=()=>{
+  if(walking){ stopWalk(false); return; }
+  if(!connected){ toast('먼저 블루투스로 기기를 연결해 주세요'); return; }
+  walking=true; walkSessionSteps=0; walkSessionSec=0; selectedDateOffset=0;
+  $('dogState').textContent='걷는 중'; $('stateDesc').textContent='실시간 측정 중 · +0보';
+  $('walkBtn').textContent='산책 종료';
+  toast('산책을 시작했어요 · 실시간 측정 중');
+  /* BLE 실시간 수신 시뮬레이션: 1초마다 걸음·활동시간·배터리 갱신 */
+  walkTimer=setInterval(()=>{
+    const d=dogs[cur], nowH=new Date().getHours();
+    const add=4+Math.floor(Math.random()*3); /* 초당 4~6보 */
+    d.steps+=add; d.hourly[nowH]+=add; d.activeSec+=1;
+    walkSessionSteps+=add; walkSessionSec+=1; selectedHour=nowH;
+    if(++batteryTick>=15 && battery>0){ battery--; batteryTick=0; renderBattery(); }
+    $('stateDesc').textContent=`실시간 측정 중 · +${num(walkSessionSteps)}보 · ${fmtActive(walkSessionSec)}`;
+    renderHome(); renderHourly();
+  },1000);
+};
+/* toggles */
+document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{ b.classList.toggle('on'); toast(b.classList.contains('on')?'설정이 켜졌어요':'설정이 꺼졌어요'); });
+
+function renderAll(){ renderDogs(); renderHome(); renderHourly(); }
+renderAll(); renderStats('week'); renderBattery(); setConnected(true);
+</script>
+</body>
+</html>

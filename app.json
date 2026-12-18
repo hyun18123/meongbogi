@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "멍보기",
+    "slug": "meongbogi",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "platforms": ["android"],
+    "scheme": "meongbogi",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#E9F8F1",
+      "resizeMode": "contain"
+    },
+    "android": {
+      "package": "com.meongbogi.app",
+      "permissions": [
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.BLUETOOTH_SCAN",
+        "android.permission.BLUETOOTH_CONNECT"
+      ]
+    }
+  }
+}
